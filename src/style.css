@@ -184,10 +184,9 @@ input[type=color] { width: 34px; height: 26px; border: 1px solid var(--line); bo
 .btn.publish { gap: 6px; padding: 0 14px; height: 32px; }
 .btn.publish .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
 .stage { width: auto; max-height: none; flex: none; }
-.ctx-menu { position: fixed; z-index: 120; min-width: 190px; background: #1b1a20; border: 1px solid #3a3528; border-radius: 10px; padding: 5px; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
-.ctx-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; background: transparent; border-radius: 7px; cursor: pointer; font-size: 13px; text-align: left; }
-.ctx-menu button:hover { background: #2a261c; color: var(--gold2); }
-.ctx-menu button .k { margin-left: auto; color: var(--muted); font-size: 11px; }
-.ctx-menu button.danger { color: var(--danger); }
-.ctx-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.ctx-menu { position: fixed; z-index: 120; display: flex; gap: 8px; background: transparent; border: 0; padding: 0; animation: ctxIn .14s ease-out; }
+.ctx-menu .fab { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid #4a4232; background: rgba(27, 26, 32, .96); color: var(--gold2); cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.55); transition: transform .12s, background .12s; }
+.ctx-menu .fab:hover { transform: translateY(-2px) scale(1.06); background: #2a261c; border-color: var(--gold); }
+.ctx-menu .fab.danger { color: var(--danger); }
+@keyframes ctxIn { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
 .field > label.check { justify-content: flex-start; color: var(--text); }

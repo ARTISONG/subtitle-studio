@@ -116,12 +116,11 @@ function closeCueMenu() {
 }
 function openCueMenu(cue: Cue | null, t: number, x: number, y: number) {
   ctxMenu.innerHTML = '';
-  const item = (icon: string, label: string, key: string, fn: () => void, danger = false) => {
+  const item = (icon: string, tip: string, fn: () => void, danger = false) => {
     const b = document.createElement('button');
-    if (danger) b.className = 'danger';
-    b.innerHTML = `<span class="ms">${icon}</span><span></span><span class="k"></span>`;
-    (b.children[1] as HTMLElement).textContent = label;
-    (b.children[2] as HTMLElement).textContent = key;
+    b.className = 'fab' + (danger ? ' danger' : '');
+    b.dataset.tip = tip;
+    b.innerHTML = `<span class="ms">${icon}</span>`;
     b.onclick = () => {
       closeCueMenu();
       fn();
@@ -130,24 +129,24 @@ function openCueMenu(cue: Cue | null, t: number, x: number, y: number) {
   };
   if (cue) {
     const n = store.project.cues.indexOf(cue) + 1;
-    item('add_row_above', `แทรกก่อน (เป็นบรรทัดที่ ${n})`, '', () => addCue(cue.start, 'before', undefined, undefined, cue));
-    item('add_row_below', `แทรกหลัง (เป็นบรรทัดที่ ${n + 1})`, '', () => addCue(cue.start, 'after', undefined, undefined, cue));
-    item('content_copy', 'คัดลอก (ทำสำเนาต่อท้าย)', 'Ctrl+D', () => {
+    item('add_row_above', `แทรกก่อน (เป็นบรรทัดที่ ${n})`, () => addCue(cue.start, 'before', undefined, undefined, cue));
+    item('add_row_below', `แทรกหลัง (เป็นบรรทัดที่ ${n + 1})`, () => addCue(cue.start, 'after', undefined, undefined, cue));
+    item('content_copy', 'คัดลอก ทำสำเนาต่อท้าย (Ctrl+D)', () => {
       store.select(cue.id);
       duplicateSelected();
     });
-    ctxMenu.appendChild(document.createElement('hr'));
-    item('delete', 'ลบ', 'Delete', () => {
+    item('delete', 'ลบ (Delete)', () => {
       store.select(cue.id);
       deleteSelected();
     }, true);
   } else {
-    item('add', 'เพิ่มบรรทัดที่ตำแหน่งนี้', '', () => addCue(t, 'after'));
+    item('add', 'เพิ่มบรรทัดที่ตำแหน่งนี้', () => addCue(t, 'after'));
   }
   ctxMenu.classList.remove('hidden');
   const r = ctxMenu.getBoundingClientRect();
-  ctxMenu.style.left = `${Math.min(x, window.innerWidth - r.width - 6)}px`;
-  ctxMenu.style.top = `${y + r.height > window.innerHeight - 6 ? y - r.height : y}px`;
+  // float the icons just above the pointer, centred on it
+  ctxMenu.style.left = `${Math.max(6, Math.min(x - r.width / 2, window.innerWidth - r.width - 6))}px`;
+  ctxMenu.style.top = `${y - r.height - 12 < 6 ? y + 14 : y - r.height - 12}px`;
 }
 document.addEventListener('pointerdown', (e) => {
   if (!ctxMenu.contains(e.target as Node)) closeCueMenu();
