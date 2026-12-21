@@ -363,6 +363,7 @@ const SECTIONS: { title: string; apply?: 'style' | 'tf' | 'fx'; fields: FieldDef
       { k: 'fxIn.type', t: 'select', label: 'แบบ', opts: effectOpts },
       { k: 'fxIn.duration', t: 'range', label: 'ระยะเวลา (วินาที)', min: 0.1, max: 5, step: 0.05 },
       { k: 'fxIn.dust', t: 'check', label: 'เพิ่มละอองบางเบา' },
+      { k: 'fxIn.dustDir', t: 'select', label: 'ทิศทางการฟุ้งของละออง', opts: [['up', 'ขึ้นบน'], ['down', 'ลงล่าง'], ['left', 'ไปทางซ้าย'], ['right', 'ไปทางขวา'], ['forward', 'พุ่งเข้าหาผู้ชม'], ['backward', 'พุ่งไปข้างหลัง (ลึกเข้าไป)'], ['radial', 'กระจายออกทุกทิศทาง']] },
     ],
   },
   {
@@ -372,6 +373,7 @@ const SECTIONS: { title: string; apply?: 'style' | 'tf' | 'fx'; fields: FieldDef
       { k: 'fxOut.type', t: 'select', label: 'แบบ', opts: effectOpts },
       { k: 'fxOut.duration', t: 'range', label: 'ระยะเวลา (วินาที)', min: 0.1, max: 5, step: 0.05 },
       { k: 'fxOut.dust', t: 'check', label: 'เพิ่มละอองบางเบา' },
+      { k: 'fxOut.dustDir', t: 'select', label: 'ทิศทางการฟุ้งของละออง', opts: [['up', 'ขึ้นบน'], ['down', 'ลงล่าง'], ['left', 'ไปทางซ้าย'], ['right', 'ไปทางขวา'], ['forward', 'พุ่งเข้าหาผู้ชม'], ['backward', 'พุ่งไปข้างหลัง (ลึกเข้าไป)'], ['radial', 'กระจายออกทุกทิศทาง']] },
       { k: 'dustColor', t: 'color', label: 'สีละออง' },
     ],
   },

@@ -364,6 +364,7 @@ function hasDust(cue: Cue, f: { vIn: number; vOut: number }) {
 /** p: progress of the phase 0..1 */
 function drawDust(M: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, cue: Cue, lay: Layout, ph: Phase, p: number) {
   const rnd = mulberry32(hashStr(cue.id + ph));
+  const dir = (ph === 'in' ? cue.fxIn : cue.fxOut).dustDir || 'up';
   const size = cue.style.size;
   const n = Math.round(clamp((lay.width / size) * 7, 28, 140));
   const color = cue.dustColor || '#fff1cf';
@@ -375,18 +376,37 @@ function drawDust(M: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2
     const w = rnd();
     const birth = rnd() * 0.6;
     const life = 0.3 + rnd() * 0.45;
-    const r = size * (0.016 + rnd() * rnd() * 0.055);
-    const driftX = (rnd() - 0.5) * size * (ph === 'out' ? 1.6 : 0.6);
-    const driftY = -(0.25 + rnd()) * size * (ph === 'out' ? 1.4 : 0.6);
+    let r = size * (0.016 + rnd() * rnd() * 0.055);
+    const spread = (rnd() - 0.5) * size * (ph === 'out' ? 0.9 : 0.5); // sideways wobble
+    const dist = (0.25 + rnd()) * size * (ph === 'out' ? 1.4 : 0.6); // travel along the chosen direction
     const star = rnd() < 0.14;
     const tw = rnd() * Math.PI * 2;
     const local = (p - birth) / life;
     if (local <= 0 || local >= 1) continue;
     const e = 1 - Math.pow(1 - local, 2);
-    const bx = -bw / 2 - size * 0.3 + u * (bw + size * 0.6);
-    const by = ph === 'out' ? -bh / 2 + w * bh : -bh / 2 - size * 0.3 + w * (bh + size * 0.6);
-    const x = bx + driftX * e;
-    const y = by + driftY * e;
+    // receding particles start in a wider halo around the text and sink towards its centre
+    const halo = dir === 'backward' ? 1.5 : 1;
+    const bx = (-bw / 2 - size * 0.3 + u * (bw + size * 0.6)) * halo;
+    const by = (ph === 'out' ? -bh / 2 + w * bh : -bh / 2 - size * 0.3 + w * (bh + size * 0.6)) * (dir === 'backward' ? 2.2 : 1);
+    let dx = 0,
+      dy = 0;
+    if (dir === 'up') (dx = spread), (dy = -dist);
+    else if (dir === 'down') (dx = spread), (dy = dist);
+    else if (dir === 'left') (dx = -dist * 1.5), (dy = spread);
+    else if (dir === 'right') (dx = dist * 1.5), (dy = spread);
+    else {
+      // away from (or towards) the centre of the text
+      const len = Math.hypot(bx, by * 1.6) || 1;
+      const ox = bx / len;
+      const oy = (by * 1.6) / len;
+      const k = dir === 'backward' ? -Math.min(dist * 0.8, len * 0.9) : dist * (dir === 'forward' ? 1.6 : 1.3);
+      dx = ox * k + oy * spread * 0.3;
+      dy = oy * k - ox * spread * 0.3;
+      if (dir === 'forward') r *= 1 + 2.2 * e; // flying towards the viewer: grows
+      if (dir === 'backward') r *= 1.5 - 0.9 * e; // receding into the distance: shrinks
+    }
+    const x = bx + dx * e;
+    const y = by + dy * e;
     const alpha = Math.sin(Math.PI * local) * (0.55 + 0.45 * Math.sin(tw + local * 9));
     if (alpha <= 0.01) continue;
     M.globalAlpha = clamp(alpha);

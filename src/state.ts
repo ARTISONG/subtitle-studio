@@ -33,10 +33,13 @@ export interface Transform {
   scale: number;
 }
 
+export type DustDir = 'up' | 'down' | 'left' | 'right' | 'forward' | 'backward' | 'radial';
+
 export interface FxSpec {
   type: string;
   duration: number; // seconds
   dust: boolean; // add delicate particles
+  dustDir: DustDir; // which way the particles drift
 }
 
 export interface Cue {
@@ -90,8 +93,8 @@ export const defaultProject = (): Project => ({
   defaults: {
     style: defaultStyle(),
     tf: { x: W / 2, y: H * 0.86, rotation: 0, scale: 1 },
-    fxIn: { type: 'blurReveal', duration: 0.7, dust: false },
-    fxOut: { type: 'fade', duration: 0.5, dust: false },
+    fxIn: { type: 'blurReveal', duration: 0.7, dust: false, dustDir: 'up' },
+    fxOut: { type: 'fade', duration: 0.5, dust: false, dustDir: 'up' },
     dustColor: '#fff1cf',
   },
 });
