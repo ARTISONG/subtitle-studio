@@ -139,6 +139,7 @@ export class Timeline {
     } else {
       c.end = snap(Math.max(d.s0 + 0.1, d.e0 + dt));
     }
+    if (!e.shiftKey) this.pushNeighbours(c, d.mode);
     store.emit('timing');
     this.draw();
   }
@@ -146,6 +147,79 @@ export class Timeline {
   private onUp(_e: PointerEvent) {
     if (this.drag && this.drag.mode !== 'seek') store.commit('timing');
     this.drag = null;
+  }
+
+  /** Train-style collisions: the dragged block shoves its neighbours along and they stay where they were pushed. */
+  private pushNeighbours(c: Cue, mode: 'move' | 'l' | 'r') {
+    const GAP = 0.02;
+    const cues = store.project.cues; // kept sorted by start; pushing never changes order
+    const i = cues.indexOf(c);
+    if (i < 0) return;
+    if (mode !== 'l') {
+      let prevEnd = c.end;
+      for (let j = i + 1; j < cues.length; j++) {
+        const n = cues[j];
+        const over = prevEnd + GAP - n.start;
+        if (over <= 1e-6) break;
+        n.start += over;
+        n.end += over;
+        this.kick(n, over);
+        prevEnd = n.end;
+      }
+    }
+    if (mode !== 'r') {
+      let nextStart = c.start;
+      for (let j = i - 1; j >= 0; j--) {
+        const n = cues[j];
+        const over = n.end - (nextStart - GAP);
+        if (over <= 1e-6) break;
+        n.start -= over;
+        n.end -= over;
+        this.kick(n, -over);
+        nextStart = n.start;
+      }
+      // the start of the timeline is a buffer stop: if the train hits it, the whole chain stops there
+      const first = cues[0];
+      if (first && first.start < 0) {
+        const fix = -first.start;
+        for (let j = 0; j <= i; j++) {
+          cues[j].start += fix;
+          cues[j].end += fix;
+          if (cues[j] !== c) this.kick(cues[j], fix);
+        }
+      }
+    }
+  }
+
+  /** visual springs: pushed blocks lag a little and bounce into place like coupled train cars */
+  private springs = new Map<string, { off: number; vel: number }>();
+  private kick(c: Cue, dtSec: number) {
+    const px = dtSec * this.pxPerSec;
+    let sp = this.springs.get(c.id);
+    if (!sp) {
+      sp = { off: 0, vel: 0 };
+      this.springs.set(c.id, sp);
+      sp.vel += Math.sign(px) * 260; // first contact: a little knock
+    }
+    sp.off -= px;
+    sp.off = Math.max(-40, Math.min(40, sp.off));
+  }
+  private lastTick = 0;
+  /** advance spring animation; returns true while something is still moving */
+  tick(): boolean {
+    if (!this.springs.size) return false;
+    const now = performance.now();
+    const dt = Math.min(0.05, this.lastTick ? (now - this.lastTick) / 1000 : 0.016);
+    this.lastTick = now;
+    for (const [id, sp] of this.springs) {
+      const acc = -520 * sp.off - 26 * sp.vel;
+      sp.vel += acc * dt;
+      sp.off += sp.vel * dt;
+      if (Math.abs(sp.off) < 0.2 && Math.abs(sp.vel) < 4 && !this.drag) this.springs.delete(id);
+    }
+    if (!this.springs.size) this.lastTick = 0;
+    this.draw();
+    return true;
   }
 
   follow() {
@@ -224,8 +298,9 @@ export class Timeline {
     const y0 = RULER + WAVE + 2;
     ctx.font = '12px "Prompt", system-ui, sans-serif';
     for (const c of store.project.cues) {
-      const x0 = this.tToX(c.start);
-      const x1 = this.tToX(c.end);
+      const so = this.springs.get(c.id)?.off ?? 0;
+      const x0 = this.tToX(c.start) + so;
+      const x1 = this.tToX(c.end) + so;
       if (x1 < 0 || x0 > w) continue;
       const sel = c.id === store.selectedId;
       const grd = ctx.createLinearGradient(0, y0, 0, y0 + ROW - 4);

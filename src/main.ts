@@ -711,7 +711,9 @@ function frame() {
   }
   lastTick = tnow;
   if (playing()) dirty = true;
+  if (!dirty) timeline.tick();
   if (dirty) {
+    timeline.tick();
     dirty = false;
     const t = now();
     for (const c of store.project.cues) if (t >= c.start - 1 && t <= c.end) loadFontFor(c);
