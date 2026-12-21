@@ -252,7 +252,16 @@ function renderCueList() {
       ev.stopPropagation();
       addCue(c.start, 'after', undefined, undefined, c);
     };
-    ins.append(bB, bA);
+    const bD = document.createElement('button');
+    bD.className = 'del';
+    bD.innerHTML = '<span class="ms">delete</span>';
+    bD.dataset.tip = `ลบบรรทัดที่ ${i + 1}`;
+    bD.onclick = (ev) => {
+      ev.stopPropagation();
+      store.select(c.id);
+      deleteSelected();
+    };
+    ins.append(bB, bA, bD);
     el.append(ct, tx, ins);
     el.oncontextmenu = (ev) => {
       ev.preventDefault();

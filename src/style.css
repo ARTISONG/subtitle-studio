@@ -190,3 +190,5 @@ input[type=color] { width: 34px; height: 26px; border: 1px solid var(--line); bo
 .ctx-menu .fab.danger { color: var(--danger); }
 @keyframes ctxIn { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
 .field > label.check { justify-content: flex-start; color: var(--text); }
+.cue-item .ins button.del { color: var(--danger); }
+.cue-item .ins button.del:hover { border-color: var(--danger); }
