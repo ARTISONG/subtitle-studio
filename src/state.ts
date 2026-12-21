@@ -201,6 +201,7 @@ class Store {
 
   sortCues() {
     this.project.cues.sort((a, b) => a.start - b.start);
+    resolveOverlaps(this.project.cues);
   }
 }
 
@@ -218,6 +219,21 @@ export function normalizeProject(p: any): Project {
     fxOut: { ...out.defaults.fxOut, ...(c.fxOut ?? {}) },
   }));
   return out;
+}
+
+export const CUE_GAP = 0.02;
+
+/** Subtitle blocks may never overlap: any block that starts inside the previous one is pushed later. */
+export function resolveOverlaps(cues: Cue[]) {
+  for (let i = 1; i < cues.length; i++) {
+    const prev = cues[i - 1];
+    const c = cues[i];
+    const over = prev.end + CUE_GAP - c.start;
+    if (over > 1e-6) {
+      c.start += over;
+      c.end += over;
+    }
+  }
 }
 
 export const store = new Store();

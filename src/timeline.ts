@@ -1,12 +1,12 @@
 // Canvas timeline: ruler, waveform, cue blocks with drag/resize.
-import { store, fmtTime, Cue } from './state';
+import { store, fmtTime, Cue, CUE_GAP } from './state';
 import type { Peaks } from './audio';
 
 interface Hooks {
   duration: () => number;
   time: () => number;
   seek: (t: number) => void;
-  addCueAt: (t: number) => void;
+  addCueAt: (t: number, side: 'before' | 'after') => void;
   playing: () => boolean;
 }
 
@@ -31,7 +31,11 @@ export class Timeline {
     canvas.addEventListener('pointerup', (e) => this.onUp(e));
     canvas.addEventListener('dblclick', (e) => {
       const { x, y } = this.pos(e);
-      if (y > RULER + WAVE && !this.hitCue(x, y)) this.h.addCueAt(this.xToT(x));
+      if (y < RULER + WAVE) return;
+      const t = this.xToT(x);
+      const hit = this.hitCue(x, y);
+      if (hit) this.h.addCueAt(t, t < (hit.cue.start + hit.cue.end) / 2 ? 'before' : 'after');
+      else this.h.addCueAt(t, 'after');
     });
     this.resize();
   }
@@ -139,7 +143,8 @@ export class Timeline {
     } else {
       c.end = snap(Math.max(d.s0 + 0.1, d.e0 + dt));
     }
-    if (!e.shiftKey) this.pushNeighbours(c, d.mode);
+    if (e.shiftKey) this.clampToNeighbours(c, d.mode);
+    else this.pushNeighbours(c, d.mode);
     store.emit('timing');
     this.draw();
   }
@@ -151,7 +156,7 @@ export class Timeline {
 
   /** Train-style collisions: the dragged block shoves its neighbours along and they stay where they were pushed. */
   private pushNeighbours(c: Cue, mode: 'move' | 'l' | 'r') {
-    const GAP = 0.02;
+    const GAP = CUE_GAP;
     const cues = store.project.cues; // kept sorted by start; pushing never changes order
     const i = cues.indexOf(c);
     if (i < 0) return;
@@ -189,6 +194,30 @@ export class Timeline {
         }
       }
     }
+  }
+
+  /** a freshly inserted block shoves its neighbours on the chosen side */
+  insertPush(c: Cue, side: 'before' | 'after') {
+    this.pushNeighbours(c, side === 'after' ? 'r' : 'l');
+    this.kick(c, side === 'after' ? 0.15 : -0.15);
+    this.draw();
+  }
+
+  /** Shift-drag: stop at the neighbours instead of pushing them (still never overlapping). */
+  private clampToNeighbours(c: Cue, mode: 'move' | 'l' | 'r') {
+    const cues = store.project.cues;
+    const i = cues.indexOf(c);
+    const prev = cues[i - 1];
+    const next = cues[i + 1];
+    const lo = prev ? prev.end + CUE_GAP : 0;
+    const hi = next ? next.start - CUE_GAP : Infinity;
+    if (mode === 'move') {
+      const len = c.end - c.start;
+      if (c.start < lo) (c.start = lo), (c.end = lo + len);
+      if (c.end > hi) (c.end = hi), (c.start = hi - len);
+      if (c.start < lo) (c.start = lo), (c.end = Math.min(hi, lo + len));
+    } else if (mode === 'l') c.start = Math.max(lo, c.start);
+    else c.end = Math.min(hi, c.end);
   }
 
   /** visual springs: pushed blocks lag a little and bounce into place like coupled train cars */

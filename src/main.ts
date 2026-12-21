@@ -1,5 +1,5 @@
 import './style.css';
-import { store, W, H, Cue, makeCue, getPath, setPath, fmtTime, parseTime, clamp, Style, normalizeProject } from './state';
+import { store, W, H, Cue, makeCue, newId, CUE_GAP, getPath, setPath, fmtTime, parseTime, clamp, Style, normalizeProject } from './state';
 import { renderFrame, bumpFontEpoch, cueBox, cueFx } from './render';
 import { EFFECTS } from './effects';
 import { loadCatalogue, ensureFont, getFontInfo, nearestWeight, FEATURED, SUBSET_LABELS, CATEGORY_LABELS, previewCss, FontInfo } from './fonts';
@@ -104,16 +104,33 @@ const timeline = new Timeline($<HTMLCanvasElement>('timeline'), {
   time: now,
   seek,
   playing,
-  addCueAt: (t) => addCue(t),
+  addCueAt: (t, side) => addCue(t, side),
 });
 
 // ---------------- cues ----------------
-function addCue(t = now(), text = 'พิมพ์ซับไตเติลที่นี่') {
+type Side = 'before' | 'after';
+/**
+ * Insert a new block at time t without overlapping anything.
+ * 'after': the new block starts at t (or right after the block under t) and shoves the following blocks later.
+ * 'before': the new block ends at t (or right before the block under t) and shoves the earlier blocks back.
+ */
+function addCue(t = now(), side: Side = 'after', text = 'พิมพ์ซับไตเติลที่นี่', template?: Cue) {
   const p = store.project;
-  const next = p.cues.find((c) => c.start > t + 0.05);
-  const end = Math.min(t + 3, next ? next.start - 0.05 : t + 3);
-  const c = makeCue(p, t, Math.max(t + 0.5, end), text);
+  const len = template ? template.end - template.start : 3;
+  const inside = p.cues.find((c) => t >= c.start && t < c.end);
+  let start: number;
+  if (side === 'after') start = inside ? inside.end + CUE_GAP : t;
+  else start = (inside ? inside.start - CUE_GAP : t) - len;
+  const c = template ? { ...structuredClone(template), id: newId() } : makeCue(p, 0, 0, text);
+  c.start = start;
+  c.end = start + len;
+  if (c.start < 0) {
+    c.end -= c.start;
+    c.start = 0;
+  }
   p.cues.push(c);
+  p.cues.sort((a, b) => a.start - b.start || (a === c ? (side === 'after' ? 1 : -1) : b === c ? (side === 'after' ? -1 : 1) : 0));
+  timeline.insertPush(c, side);
   store.selectedId = c.id;
   store.commit('add', true);
   setTimeout(() => {
@@ -133,14 +150,7 @@ function deleteSelected() {
 function duplicateSelected() {
   const c = store.selected;
   if (!c) return;
-  const d = structuredClone(c);
-  d.id = 'c' + Math.random().toString(36).slice(2);
-  const len = c.end - c.start;
-  d.start = c.end + 0.05;
-  d.end = d.start + len;
-  store.project.cues.push(d);
-  store.selectedId = d.id;
-  store.commit('add', true);
+  addCue(c.start, 'after', c.text, c);
 }
 
 const cueList = $('cueList');
@@ -939,7 +949,8 @@ $<HTMLInputElement>('fileProj').onchange = async (e) => {
 };
 $('btnUndo').onclick = () => store.undo();
 $('btnRedo').onclick = () => store.redo();
-$('btnAddCue').onclick = () => addCue();
+$('btnAddBefore').onclick = () => addCue(now(), 'before');
+$('btnAddAfter').onclick = () => addCue(now(), 'after');
 $('btnDupCue').onclick = duplicateSelected;
 $('btnDelCue').onclick = deleteSelected;
 $('btnClearAll').onclick = () => {
