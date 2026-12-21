@@ -114,10 +114,10 @@ type Side = 'before' | 'after';
  * 'after': the new block starts at t (or right after the block under t) and shoves the following blocks later.
  * 'before': the new block ends at t (or right before the block under t) and shoves the earlier blocks back.
  */
-function addCue(t = now(), side: Side = 'after', text = 'พิมพ์ซับไตเติลที่นี่', template?: Cue) {
+function addCue(t = now(), side: Side = 'after', text = 'พิมพ์ซับไตเติลที่นี่', template?: Cue, ref?: Cue | null) {
   const p = store.project;
   const len = template ? template.end - template.start : 3;
-  const inside = p.cues.find((c) => t >= c.start && t < c.end);
+  const inside = ref ?? p.cues.find((c) => t >= c.start && t < c.end);
   let start: number;
   if (side === 'after') start = inside ? inside.end + CUE_GAP : t;
   else start = (inside ? inside.start - CUE_GAP : t) - len;
@@ -128,8 +128,13 @@ function addCue(t = now(), side: Side = 'after', text = 'พิมพ์ซั�
     c.end -= c.start;
     c.start = 0;
   }
-  p.cues.push(c);
-  p.cues.sort((a, b) => a.start - b.start || (a === c ? (side === 'after' ? 1 : -1) : b === c ? (side === 'after' ? -1 : 1) : 0));
+  // place it in the list right before/after the reference line so the push goes to the right neighbours
+  const ri = inside ? p.cues.indexOf(inside) : -1;
+  if (ri >= 0) p.cues.splice(side === 'after' ? ri + 1 : ri, 0, c);
+  else {
+    p.cues.push(c);
+    p.cues.sort((a, b) => a.start - b.start);
+  }
   timeline.insertPush(c, side);
   store.selectedId = c.id;
   store.commit('add', true);
@@ -150,7 +155,7 @@ function deleteSelected() {
 function duplicateSelected() {
   const c = store.selected;
   if (!c) return;
-  addCue(c.start, 'after', c.text, c);
+  addCue(c.start, 'after', c.text, c, c);
 }
 
 const cueList = $('cueList');
@@ -167,7 +172,24 @@ function renderCueList() {
     const tx = document.createElement('div');
     tx.className = 'tx';
     tx.textContent = c.text.replace(/\n/g, ' / ') || '—';
-    el.append(ct, tx);
+    const ins = document.createElement('div');
+    ins.className = 'ins';
+    const bB = document.createElement('button');
+    bB.textContent = '+ ก่อน';
+    bB.title = `แทรกบรรทัดใหม่ก่อนบรรทัดที่ ${i + 1}`;
+    bB.onclick = (ev) => {
+      ev.stopPropagation();
+      addCue(c.start, 'before', undefined, undefined, c);
+    };
+    const bA = document.createElement('button');
+    bA.textContent = '+ หลัง';
+    bA.title = `แทรกบรรทัดใหม่หลังบรรทัดที่ ${i + 1}`;
+    bA.onclick = (ev) => {
+      ev.stopPropagation();
+      addCue(c.start, 'after', undefined, undefined, c);
+    };
+    ins.append(bB, bA);
+    el.append(ct, tx, ins);
     el.onclick = () => {
       store.select(c.id);
       seek(c.start + Math.min(0.9, (c.end - c.start) / 2));
@@ -949,8 +971,9 @@ $<HTMLInputElement>('fileProj').onchange = async (e) => {
 };
 $('btnUndo').onclick = () => store.undo();
 $('btnRedo').onclick = () => store.redo();
-$('btnAddBefore').onclick = () => addCue(now(), 'before');
-$('btnAddAfter').onclick = () => addCue(now(), 'after');
+// insert relative to the selected line (e.g. line 5: before -> new line 5, old 5 becomes 6; after -> new line 6)
+$('btnAddBefore').onclick = () => addCue(now(), 'before', undefined, undefined, store.selected);
+$('btnAddAfter').onclick = () => addCue(now(), 'after', undefined, undefined, store.selected);
 $('btnDupCue').onclick = duplicateSelected;
 $('btnDelCue').onclick = deleteSelected;
 $('btnClearAll').onclick = () => {

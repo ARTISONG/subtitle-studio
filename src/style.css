@@ -156,3 +156,8 @@ input[type=color] { width: 34px; height: 26px; border: 1px solid var(--line); bo
 .progress { height: 8px; border-radius: 4px; background: #0f0f13; border: 1px solid var(--line); overflow: hidden; }
 .progress .bar { height: 100%; width: 0; background: linear-gradient(90deg, #b98f45, #f3dca4); transition: width .2s; }
 .toast { position: fixed; left: 50%; bottom: 160px; transform: translateX(-50%); background: #231f16; border: 1px solid var(--gold); padding: 8px 16px; border-radius: 10px; z-index: 50; font-size: 13px; max-width: 80vw; }
+.cue-item { position: relative; }
+.cue-item .ins { position: absolute; right: 6px; top: 4px; display: none; gap: 4px; }
+.cue-item:hover .ins, .cue-item.sel .ins { display: flex; }
+.cue-item .ins button { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid #4a4538; background: #16151a; color: var(--gold2); cursor: pointer; }
+.cue-item .ins button:hover { border-color: var(--gold); }
