@@ -15,6 +15,9 @@ const overlay = $<HTMLCanvasElement>('overlay');
 const octx = overlay.getContext('2d')!;
 const stage = $('stage');
 const selBox = $('selBox');
+const ZMIN = Math.log(1),
+  ZMAX = Math.log(1200);
+const zoomSlider = $<HTMLInputElement>('zoomSlider');
 
 // ---------------- media & clock ----------------
 let hasMedia = false;
@@ -106,6 +109,9 @@ const timeline = new Timeline($<HTMLCanvasElement>('timeline'), {
   seek,
   playing,
   addCueAt: (t, side) => addCue(t, side),
+  onZoom: (pps) => {
+    zoomSlider.value = String(Math.round(((Math.log(pps) - ZMIN) / (ZMAX - ZMIN)) * 1000));
+  },
   context: (cue, t, x, y) => openCueMenu(cue, t, x, y),
 });
 
@@ -1126,7 +1132,13 @@ $<HTMLInputElement>('showVideo').onchange = (e) => {
   (e.target as HTMLElement).parentElement!.querySelector('.ms')!.textContent = on ? 'visibility' : 'visibility_off';
 };
 $<HTMLInputElement>('showGuides').onchange = (e) => $('guides').classList.toggle('hidden', !(e.target as HTMLInputElement).checked);
-$<HTMLInputElement>('volume').oninput = (e) => (video.volume = parseFloat((e.target as HTMLInputElement).value));
+$('btnMute').onclick = () => {
+  video.muted = !video.muted;
+  $('btnMute').querySelector('.ms')!.textContent = video.muted ? 'volume_off' : 'volume_up';
+  $('btnMute').classList.toggle('muted-on', video.muted);
+};
+// zoom slider (log scale between 1 and 1200 px per second)
+zoomSlider.oninput = () => timeline.setZoom(Math.exp(ZMIN + ((ZMAX - ZMIN) * parseFloat(zoomSlider.value)) / 1000));
 $<HTMLInputElement>('manualDur').value = String(store.project.manualDuration);
 $<HTMLInputElement>('manualDur').onchange = (e) => {
   store.project.manualDuration = Math.max(1, parseFloat((e.target as HTMLInputElement).value) || 60);

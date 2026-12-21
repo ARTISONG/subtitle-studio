@@ -192,3 +192,6 @@ input[type=color] { width: 34px; height: 26px; border: 1px solid var(--line); bo
 .field > label.check { justify-content: flex-start; color: var(--text); }
 .cue-item .ins button.del { color: var(--danger); }
 .cue-item .ins button.del:hover { border-color: var(--danger); }
+.zoom-ctl { display: inline-flex; align-items: center; gap: 2px; }
+#zoomSlider { width: 130px; margin: 0 4px; }
+.btn.muted-on { color: var(--danger); }

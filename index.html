@@ -104,9 +104,8 @@
           <span class="spacer"></span>
           <label class="btn icon ghost toggle" data-tip="แสดง / ซ่อนวิดีโอ"><input type="checkbox" id="showVideo" checked hidden /><span class="ms">visibility</span></label>
           <label class="btn icon ghost toggle" data-tip="เส้นพื้นที่ปลอดภัย"><input type="checkbox" id="showGuides" hidden /><span class="ms">crop_free</span></label>
-          <label class="check" data-tip="ระดับเสียง"><span class="ms">volume_up</span><input type="range" id="volume" min="0" max="1" step="0.01" value="1" /></label>
-          <button class="btn icon ghost" id="btnZoomOut" data-tip="ซูมออก (−)"><span class="ms">zoom_out</span></button>
-          <button class="btn icon ghost" id="btnZoomIn" data-tip="ซูมเข้า (+)"><span class="ms">zoom_in</span></button>
+          <button class="btn icon ghost" id="btnMute" data-tip="ปิด / เปิดเสียง"><span class="ms">volume_up</span></button>
+          <span class="zoom-ctl"><button class="btn icon ghost" id="btnZoomOut" data-tip="ซูมออก (−)"><span class="ms">zoom_out</span></button><input type="range" id="zoomSlider" min="0" max="1000" step="1" data-tip="ซูมไทม์ไลน์ เข้า / ออก" /><button class="btn icon ghost" id="btnZoomIn" data-tip="ซูมเข้า (+)"><span class="ms">zoom_in</span></button></span>
           <button class="btn icon ghost" id="btnFit" data-tip="ซูมไทม์ไลน์ให้เห็นทั้งหมด"><span class="ms">fit_width</span></button>
         </div>
       </section>

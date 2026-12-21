@@ -9,6 +9,7 @@ interface Hooks {
   addCueAt: (t: number, side: 'before' | 'after') => void;
   playing: () => boolean;
   context: (cue: Cue | null, t: number, clientX: number, clientY: number) => void;
+  onZoom: (pxPerSec: number) => void;
 }
 
 const RULER = 22;
@@ -79,6 +80,11 @@ export class Timeline {
     this.clampScroll();
     this.draw();
   }
+  /** set an absolute zoom level, keeping the playhead (or view centre) still */
+  setZoom(pps: number) {
+    this.zoom(pps / this.pxPerSec);
+  }
+  private lastPps = -1;
   private sbGeom() {
     const w = this.viewW();
     const hh = this.canvas.height / (window.devicePixelRatio || 1);
@@ -371,6 +377,10 @@ export class Timeline {
     ctx.fillStyle = '#121216';
     ctx.fillRect(0, 0, w, hh);
     const dur = this.h.duration();
+    if (this.pxPerSec !== this.lastPps) {
+      this.lastPps = this.pxPerSec;
+      this.h.onZoom(this.pxPerSec);
+    }
 
     // ruler
     ctx.fillStyle = '#1a1a20';
