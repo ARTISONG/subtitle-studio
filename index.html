@@ -23,7 +23,7 @@
       <button class="btn icon ghost" id="btnRedo" data-tip="ทำซ้ำ (Ctrl+Shift+Z)"><span class="ms">redo</span></button>
       <span class="spacer"></span>
       <span id="mediaName" class="muted"></span>
-      <button class="btn icon primary" id="btnExport" data-tip="ส่งออกวิดีโอ 4K"><span class="ms">file_export</span></button>
+      <button class="btn primary publish" id="btnExport" data-tip="ส่งออกวิดีโอ 4K"><span class="ms">publish</span><span>Publish</span></button>
     </header>
 
     <main class="layout">
@@ -184,6 +184,7 @@
 
     <div id="toast" class="toast hidden"></div>
     <div id="tip" class="tip hidden"></div>
+    <div id="ctxMenu" class="ctx-menu hidden"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -8,6 +8,7 @@ interface Hooks {
   seek: (t: number) => void;
   addCueAt: (t: number, side: 'before' | 'after') => void;
   playing: () => boolean;
+  context: (cue: Cue | null, t: number, clientX: number, clientY: number) => void;
 }
 
 const RULER = 22;
@@ -29,6 +30,13 @@ export class Timeline {
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     canvas.addEventListener('pointermove', (e) => this.onMove(e));
     canvas.addEventListener('pointerup', (e) => this.onUp(e));
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const { x, y } = this.pos(e);
+      const hit = y > RULER + WAVE ? this.hitCue(x, y) : null;
+      if (hit) store.select(hit.cue.id);
+      this.h.context(hit?.cue ?? null, Math.max(0, this.xToT(x)), e.clientX, e.clientY);
+    });
     canvas.addEventListener('dblclick', (e) => {
       const { x, y } = this.pos(e);
       if (y < RULER + WAVE) return;

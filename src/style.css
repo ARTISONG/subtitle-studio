@@ -177,3 +177,17 @@ input[type=color] { width: 34px; height: 26px; border: 1px solid var(--line); bo
 #manualDurWrap .ms { color: var(--muted); }
 .check .ms { color: var(--muted); }
 .tip { position: fixed; z-index: 100; pointer-events: none; background: #f3e7c9; color: #1a1307; font-size: 12px; font-weight: 400; padding: 5px 9px; border-radius: 7px; box-shadow: 0 6px 20px rgba(0,0,0,.45); max-width: 320px; line-height: 1.45; }
+.ptabs { display: flex; gap: 4px; margin: 8px 0 2px; border-bottom: 1px solid var(--line); position: sticky; top: -10px; background: var(--panel); z-index: 2; padding-top: 4px; }
+.ptab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 7px 4px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.ptab .ms { font-size: 18px; }
+.ptab.active { color: var(--gold2); border-color: var(--gold); }
+.btn.publish { gap: 6px; padding: 0 14px; height: 32px; }
+.btn.publish .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+.stage { width: auto; max-height: none; flex: none; }
+.ctx-menu { position: fixed; z-index: 120; min-width: 190px; background: #1b1a20; border: 1px solid #3a3528; border-radius: 10px; padding: 5px; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
+.ctx-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; background: transparent; border-radius: 7px; cursor: pointer; font-size: 13px; text-align: left; }
+.ctx-menu button:hover { background: #2a261c; color: var(--gold2); }
+.ctx-menu button .k { margin-left: auto; color: var(--muted); font-size: 11px; }
+.ctx-menu button.danger { color: var(--danger); }
+.ctx-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.field > label.check { justify-content: flex-start; color: var(--text); }

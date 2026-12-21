@@ -106,7 +106,71 @@ const timeline = new Timeline($<HTMLCanvasElement>('timeline'), {
   seek,
   playing,
   addCueAt: (t, side) => addCue(t, side),
+  context: (cue, t, x, y) => openCueMenu(cue, t, x, y),
 });
+
+// ---------------- right-click menu for subtitle blocks ----------------
+const ctxMenu = $('ctxMenu');
+function closeCueMenu() {
+  ctxMenu.classList.add('hidden');
+}
+function openCueMenu(cue: Cue | null, t: number, x: number, y: number) {
+  ctxMenu.innerHTML = '';
+  const item = (icon: string, label: string, key: string, fn: () => void, danger = false) => {
+    const b = document.createElement('button');
+    if (danger) b.className = 'danger';
+    b.innerHTML = `<span class="ms">${icon}</span><span></span><span class="k"></span>`;
+    (b.children[1] as HTMLElement).textContent = label;
+    (b.children[2] as HTMLElement).textContent = key;
+    b.onclick = () => {
+      closeCueMenu();
+      fn();
+    };
+    ctxMenu.appendChild(b);
+  };
+  if (cue) {
+    const n = store.project.cues.indexOf(cue) + 1;
+    item('add_row_above', `แทรกก่อน (เป็นบรรทัดที่ ${n})`, '', () => addCue(cue.start, 'before', undefined, undefined, cue));
+    item('add_row_below', `แทรกหลัง (เป็นบรรทัดที่ ${n + 1})`, '', () => addCue(cue.start, 'after', undefined, undefined, cue));
+    item('content_copy', 'คัดลอก (ทำสำเนาต่อท้าย)', 'Ctrl+D', () => {
+      store.select(cue.id);
+      duplicateSelected();
+    });
+    ctxMenu.appendChild(document.createElement('hr'));
+    item('delete', 'ลบ', 'Delete', () => {
+      store.select(cue.id);
+      deleteSelected();
+    }, true);
+  } else {
+    item('add', 'เพิ่มบรรทัดที่ตำแหน่งนี้', '', () => addCue(t, 'after'));
+  }
+  ctxMenu.classList.remove('hidden');
+  const r = ctxMenu.getBoundingClientRect();
+  ctxMenu.style.left = `${Math.min(x, window.innerWidth - r.width - 6)}px`;
+  ctxMenu.style.top = `${y + r.height > window.innerHeight - 6 ? y - r.height : y}px`;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!ctxMenu.contains(e.target as Node)) closeCueMenu();
+});
+window.addEventListener('blur', closeCueMenu);
+window.addEventListener('keydown', (e) => e.key === 'Escape' && closeCueMenu());
+
+// ---------------- keep the stage exactly 16:9 inside its area ----------------
+function fitStage() {
+  const w = $('stageWrap');
+  const cs = getComputedStyle(w);
+  const aw = w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ah = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let sw = aw;
+  let sh = (aw * H) / W;
+  if (sh > ah) {
+    sh = ah;
+    sw = (ah * W) / H;
+  }
+  stage.style.width = `${Math.floor(sw)}px`;
+  stage.style.height = `${Math.floor((Math.floor(sw) * H) / W)}px`;
+}
+new ResizeObserver(fitStage).observe($('stageWrap'));
 
 // ---------------- cues ----------------
 type Side = 'before' | 'after';
@@ -191,6 +255,11 @@ function renderCueList() {
     };
     ins.append(bB, bA);
     el.append(ct, tx, ins);
+    el.oncontextmenu = (ev) => {
+      ev.preventDefault();
+      store.select(c.id);
+      openCueMenu(c, c.start, ev.clientX, ev.clientY);
+    };
     el.onclick = () => {
       store.select(c.id);
       seek(c.start + Math.min(0.9, (c.end - c.start) / 2));
@@ -298,6 +367,9 @@ const props = $('props');
 /** the object being edited: selected cue, or the defaults for new cues */
 const target = (): any => store.selected ?? store.project.defaults;
 
+type PropTab = 'font' | 'in' | 'out';
+let propTab: PropTab = 'font';
+
 function buildProps() {
   const sel = store.selected;
   props.innerHTML = '';
@@ -317,6 +389,31 @@ function buildProps() {
   }
   props.appendChild(head);
 
+  // tabs: Font / Effect In / Effect Out
+  const tabs = document.createElement('div');
+  tabs.className = 'ptabs';
+  const panes: Record<PropTab, HTMLElement> = { font: document.createElement('div'), in: document.createElement('div'), out: document.createElement('div') };
+  ([
+    ['font', 'text_fields', 'Font'],
+    ['in', 'login', 'Effect In'],
+    ['out', 'logout', 'Effect Out'],
+  ] as [PropTab, string, string][]).forEach(([id, icon, label]) => {
+    const b = document.createElement('button');
+    b.className = 'ptab' + (propTab === id ? ' active' : '');
+    b.innerHTML = `<span class="ms">${icon}</span><span>${label}</span>`;
+    b.onclick = () => {
+      propTab = id;
+      tabs.querySelectorAll('.ptab').forEach((x) => x.classList.toggle('active', x === b));
+      (Object.keys(panes) as PropTab[]).forEach((k) => panes[k].classList.toggle('hidden', k !== id));
+    };
+    tabs.appendChild(b);
+  });
+  props.appendChild(tabs);
+  (Object.keys(panes) as PropTab[]).forEach((k) => {
+    panes[k].className = 'ppane' + (k === propTab ? '' : ' hidden');
+    props.appendChild(panes[k]);
+  });
+
   // presets
   const pre = document.createElement('div');
   pre.className = 'sec';
@@ -331,7 +428,7 @@ function buildProps() {
     b.onclick = () => applyPreset(p, (pre.querySelector('#presetAll') as HTMLInputElement).checked);
     pg.appendChild(b);
   });
-  props.appendChild(pre);
+  panes.font.appendChild(pre);
 
   // font
   const fs = document.createElement('div');
@@ -351,7 +448,7 @@ function buildProps() {
   fname.textContent = st.font;
   fname.style.fontFamily = `"${st.font}"`;
   previewCss(st.font, st.font);
-  props.appendChild(fs);
+  panes.font.appendChild(fs);
 
   for (const sec of SECTIONS) {
     const el = document.createElement('div');
@@ -369,8 +466,13 @@ function buildProps() {
     if (sec.apply && sel && sec.apply !== 'style') {
       html += `<div class="row gap" style="margin-top:6px"><button class="btn icon ghost" data-apply="${sec.apply}" data-tip="${sec.apply === 'tf' ? 'ใช้ตำแหน่งนี้กับทุกบรรทัด' : 'ใช้เอฟเฟกต์นี้กับทุกบรรทัด'}"><span class="ms">done_all</span></button></div>`;
     }
+    if (sel && (sec.title === 'เอฟเฟกต์เข้า' || sec.title === 'เอฟเฟกต์ออก')) {
+      const ph = sec.title === 'เอฟเฟกต์เข้า' ? 'in' : 'out';
+      html += `<div class="row gap" style="margin-top:6px"><button class="btn icon" data-preview="${ph}" data-tip="ดูตัวอย่างเอฟเฟกต์${ph === 'in' ? 'เข้า' : 'ออก'}"><span class="ms">play_circle</span></button></div>`;
+    }
     el.innerHTML = html;
-    props.appendChild(el);
+    const pane = sec.title === 'เอฟเฟกต์เข้า' ? panes.in : sec.title === 'เอฟเฟกต์ออก' ? panes.out : panes.font;
+    pane.appendChild(el);
   }
   if (!sel) props.querySelectorAll('[data-apply]').forEach((b) => b.remove());
   bindProps();
@@ -465,6 +567,15 @@ function bindProps() {
       if (p === 'reset') Object.assign(tg.tf, { rotation: 0, scale: 1 });
       if (store.selected) store.project.defaults.tf = structuredClone(tg.tf);
       store.commit('prop', true);
+    };
+  });
+  props.querySelectorAll<HTMLButtonElement>('[data-preview]').forEach((b) => {
+    b.onclick = () => {
+      const c = store.selected;
+      if (!c) return;
+      const t = b.dataset.preview === 'in' ? c.start - 0.3 : c.end - c.fxOut.duration - 0.6;
+      seek(Math.max(0, t));
+      if (!playing()) togglePlay();
     };
   });
   props.querySelectorAll<HTMLButtonElement>('[data-apply]').forEach((b) => {
@@ -691,6 +802,14 @@ stage.addEventListener('pointerup', () => {
   sdrag = null;
   $('snapV').classList.add('hidden');
   $('snapH').classList.add('hidden');
+});
+stage.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const c = hitTest(stageToUnits(e));
+  if (c) {
+    store.select(c.id);
+    openCueMenu(c, c.start, e.clientX, e.clientY);
+  }
 });
 stage.addEventListener('dblclick', (e) => {
   const c = hitTest(stageToUnits(e));
