@@ -1,0 +1,21 @@
+{
+  "name": "subtitle-studio",
+  "version": "0.1.0",
+  "description": "Elegant subtitle overlay maker that exports transparent 4K WebM, fully in the browser",
+  "scripts": {
+    "fonts": "node scripts/build-fonts.mjs",
+    "dev": "npm run fonts && vite",
+    "build": "npm run fonts && tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "mediabunny": "^1.66.8"
+  },
+  "devDependencies": {
+    "google-font-metadata": "^6.0.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "type": "module"
+}
