@@ -14,13 +14,15 @@ interface Hooks {
 const RULER = 22;
 const WAVE = 56;
 const ROW = 46;
+const SB = 9; // scrollbar height
 
 export class Timeline {
   pxPerSec = 80;
   scroll = 0; // seconds at left edge
   peaks: Peaks | null = null;
   private ctx: CanvasRenderingContext2D;
-  private drag: null | { mode: 'seek' | 'move' | 'l' | 'r'; cue?: Cue; t0: number; s0: number; e0: number } = null;
+  private drag: null | { mode: 'seek' | 'move' | 'l' | 'r' | 'pan' | 'sbar'; cue?: Cue; t0: number; s0: number; e0: number; x0?: number; moved?: boolean; lastX?: number; lastT?: number; vel?: number } = null;
+  private fling = 0; // px per second of momentum after a pan
   private hoverCursor = 'default';
 
   constructor(private canvas: HTMLCanvasElement, private h: Hooks) {
@@ -30,6 +32,7 @@ export class Timeline {
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     canvas.addEventListener('pointermove', (e) => this.onMove(e));
     canvas.addEventListener('pointerup', (e) => this.onUp(e));
+    canvas.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault()); // no browser autoscroll
     canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const { x, y } = this.pos(e);
@@ -49,7 +52,41 @@ export class Timeline {
   }
 
   get height() {
-    return RULER + WAVE + ROW + 8;
+    return RULER + WAVE + ROW + SB + 4;
+  }
+
+  /** total scrollable length in seconds */
+  private span() {
+    const lastEnd = store.project.cues.reduce((m, c) => Math.max(m, c.end), 0);
+    return Math.max(this.h.duration(), lastEnd) + 2;
+  }
+  private viewW() {
+    return this.canvas.getBoundingClientRect().width;
+  }
+  clampScroll() {
+    const vis = this.viewW() / this.pxPerSec;
+    this.scroll = Math.min(Math.max(-1, this.scroll), Math.max(-1, this.span() - vis));
+  }
+  /** zoom by a factor, keeping the playhead (or the view centre) still */
+  zoom(f: number) {
+    const w = this.viewW();
+    const tp = this.h.time();
+    const xp = this.tToX(tp);
+    const ax = xp >= 0 && xp <= w ? xp : w / 2;
+    const t = this.xToT(ax);
+    this.pxPerSec = Math.min(1200, Math.max(1, this.pxPerSec * f));
+    this.scroll = t - ax / this.pxPerSec;
+    this.clampScroll();
+    this.draw();
+  }
+  private sbGeom() {
+    const w = this.viewW();
+    const hh = this.canvas.height / (window.devicePixelRatio || 1);
+    const total = this.span() + 1;
+    const vis = w / this.pxPerSec;
+    const tw = Math.max(30, Math.min(w, (vis / total) * w));
+    const tx = ((this.scroll + 1) / Math.max(0.001, total - vis)) * (w - tw);
+    return { y: hh - SB, tw, tx: Math.max(0, Math.min(w - tw, isFinite(tx) ? tx : 0)), w, total, vis };
   }
 
   resize() {
@@ -62,8 +99,8 @@ export class Timeline {
 
   fitAll() {
     const w = this.canvas.getBoundingClientRect().width;
-    const d = Math.max(5, this.h.duration());
-    this.pxPerSec = Math.max(5, (w - 20) / d);
+    const d = Math.max(5, this.span() - 2);
+    this.pxPerSec = Math.max(1, (w - 20) / d);
     this.scroll = 0;
     this.draw();
   }
@@ -108,14 +145,34 @@ export class Timeline {
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       this.scroll += d / this.pxPerSec;
     }
-    this.scroll = Math.max(-1, this.scroll);
+    this.fling = 0;
+    this.clampScroll();
     this.draw();
   }
 
   private onDown(e: PointerEvent) {
     const { x, y } = this.pos(e);
     this.canvas.setPointerCapture(e.pointerId);
-    const hit = this.hitCue(x, y);
+    this.fling = 0;
+    const g = this.sbGeom();
+    if (y >= g.y - 2) {
+      // scrollbar: drag the thumb, or click the track to jump there
+      if (x < g.tx || x > g.tx + g.tw) {
+        this.scroll = ((x - g.tw / 2) / Math.max(1, g.w - g.tw)) * (g.total - g.vis) - 1;
+        this.clampScroll();
+      }
+      this.drag = { mode: 'sbar', t0: 0, s0: this.scroll, e0: 0, x0: x };
+      this.draw();
+      return;
+    }
+    const hit = e.button === 1 ? null : this.hitCue(x, y);
+    if (!hit && (e.button === 1 || y < RULER || y > RULER + WAVE)) {
+      // grab-hand panning on the ruler, the empty cue row, or with the middle button anywhere
+      e.preventDefault();
+      this.drag = { mode: 'pan', t0: 0, s0: this.scroll, e0: 0, x0: x, moved: false, lastX: x, lastT: performance.now(), vel: 0 };
+      this.canvas.style.cursor = this.hoverCursor = 'grabbing';
+      return;
+    }
     if (hit) {
       store.select(hit.cue.id);
       this.drag = { mode: hit.mode, cue: hit.cue, t0: this.xToT(x), s0: hit.cue.start, e0: hit.cue.end };
@@ -129,8 +186,30 @@ export class Timeline {
     const { x, y } = this.pos(e);
     if (!this.drag) {
       const hit = this.hitCue(x, y);
-      const cur = hit ? (hit.mode === 'move' ? 'grab' : 'ew-resize') : 'default';
+      const g = this.sbGeom();
+      const cur = hit ? (hit.mode === 'move' ? 'move' : 'ew-resize') : y >= g.y - 2 ? 'default' : y < RULER || y > RULER + WAVE ? 'grab' : 'text';
       if (cur !== this.hoverCursor) this.canvas.style.cursor = this.hoverCursor = cur;
+      return;
+    }
+    if (this.drag.mode === 'pan') {
+      const d = this.drag;
+      if (Math.abs(x - d.x0!) > 3) d.moved = true;
+      this.scroll = d.s0 - (x - d.x0!) / this.pxPerSec;
+      this.clampScroll();
+      const now = performance.now();
+      const dt = Math.max(1, now - d.lastT!);
+      d.vel = 0.7 * d.vel! + 0.3 * ((x - d.lastX!) / dt) * 1000;
+      d.lastX = x;
+      d.lastT = now;
+      this.draw();
+      return;
+    }
+    if (this.drag.mode === 'sbar') {
+      const g = this.sbGeom();
+      const d = this.drag;
+      this.scroll = d.s0 + ((x - d.x0!) / Math.max(1, g.w - g.tw)) * (g.total - g.vis);
+      this.clampScroll();
+      this.draw();
       return;
     }
     const t = this.xToT(x);
@@ -151,15 +230,24 @@ export class Timeline {
     } else {
       c.end = snap(Math.max(d.s0 + 0.1, d.e0 + dt));
     }
-    if (e.shiftKey) this.clampToNeighbours(c, d.mode);
-    else this.pushNeighbours(c, d.mode);
+    if (e.shiftKey) this.clampToNeighbours(c, d.mode as "move" | "l" | "r");
+    else this.pushNeighbours(c, d.mode as "move" | "l" | "r");
     store.emit('timing');
     this.draw();
   }
 
-  private onUp(_e: PointerEvent) {
-    if (this.drag && this.drag.mode !== 'seek') store.commit('timing');
+  private onUp(e: PointerEvent) {
+    const d = this.drag;
     this.drag = null;
+    if (!d) return;
+    if (d.mode === 'pan') {
+      this.canvas.style.cursor = this.hoverCursor = 'grab';
+      if (!d.moved && e.button !== 1) this.h.seek(Math.max(0, this.xToT(this.pos(e).x)));
+      else if (performance.now() - d.lastT! < 80) this.fling = d.vel!; // throw it: keeps gliding
+      return;
+    }
+    if (d.mode === 'sbar' || d.mode === 'seek') return this.draw();
+    store.commit('timing');
   }
 
   /** Train-style collisions: the dragged block shoves its neighbours along and they stay where they were pushed. */
@@ -244,17 +332,24 @@ export class Timeline {
   private lastTick = 0;
   /** advance spring animation; returns true while something is still moving */
   tick(): boolean {
-    if (!this.springs.size) return false;
+    if (!this.springs.size && !this.fling) return false;
     const now = performance.now();
     const dt = Math.min(0.05, this.lastTick ? (now - this.lastTick) / 1000 : 0.016);
     this.lastTick = now;
+    if (this.fling) {
+      const before = this.scroll;
+      this.scroll -= (this.fling * dt) / this.pxPerSec;
+      this.clampScroll();
+      this.fling *= Math.exp(-dt * 4);
+      if (Math.abs(this.fling) < 15 || this.scroll === before) this.fling = 0;
+    }
     for (const [id, sp] of this.springs) {
       const acc = -520 * sp.off - 26 * sp.vel;
       sp.vel += acc * dt;
       sp.off += sp.vel * dt;
       if (Math.abs(sp.off) < 0.2 && Math.abs(sp.vel) < 4 && !this.drag) this.springs.delete(id);
     }
-    if (!this.springs.size) this.lastTick = 0;
+    if (!this.springs.size && !this.fling) this.lastTick = 0;
     this.draw();
     return true;
   }
@@ -386,6 +481,19 @@ export class Timeline {
     ctx.lineTo(xp + 5, 0);
     ctx.lineTo(xp, 7);
     ctx.fill();
+
+    // scrollbar
+    const g = this.sbGeom();
+    ctx.fillStyle = '#0c0c0f';
+    ctx.fillRect(0, g.y, w, SB);
+    ctx.fillStyle = this.drag?.mode === 'sbar' ? '#d9b66f' : '#5a5040';
+    roundRect(ctx, g.tx + 1, g.y + 2, g.tw - 2, SB - 4, 3);
+    ctx.fill();
+    // playhead marker on the scrollbar
+    const total = g.total;
+    const mx = ((this.h.time() + 1) / total) * w;
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillRect(mx, g.y + 1, 1.5, SB - 2);
   }
 }
 

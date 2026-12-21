@@ -105,6 +105,8 @@
           <label class="btn icon ghost toggle" data-tip="แสดง / ซ่อนวิดีโอ"><input type="checkbox" id="showVideo" checked hidden /><span class="ms">visibility</span></label>
           <label class="btn icon ghost toggle" data-tip="เส้นพื้นที่ปลอดภัย"><input type="checkbox" id="showGuides" hidden /><span class="ms">crop_free</span></label>
           <label class="check" data-tip="ระดับเสียง"><span class="ms">volume_up</span><input type="range" id="volume" min="0" max="1" step="0.01" value="1" /></label>
+          <button class="btn icon ghost" id="btnZoomOut" data-tip="ซูมออก (−)"><span class="ms">zoom_out</span></button>
+          <button class="btn icon ghost" id="btnZoomIn" data-tip="ซูมเข้า (+)"><span class="ms">zoom_in</span></button>
           <button class="btn icon ghost" id="btnFit" data-tip="ซูมไทม์ไลน์ให้เห็นทั้งหมด"><span class="ms">fit_width</span></button>
         </div>
       </section>
@@ -114,7 +116,7 @@
 
     <footer class="timeline-wrap">
       <canvas id="timeline"></canvas>
-      <div class="timeline-hint" data-tip="ดับเบิลคลิกครึ่งซ้าย/ขวาของกล่อง = แทรกก่อน/หลัง · ลากเพื่อย้าย (ดันบรรทัดข้างเคียงไปด้วย, Shift = หยุดชิดโดยไม่ดัน) · ลากขอบเพื่อปรับเวลา · Ctrl+ล้อเมาส์ ซูม"><span class="ms">help</span></div>
+      <div class="timeline-hint" data-tip="ดับเบิลคลิกครึ่งซ้าย/ขวาของกล่อง = แทรกก่อน/หลัง · ลากเพื่อย้าย (ดันบรรทัดข้างเคียงไปด้วย, Shift = หยุดชิดโดยไม่ดัน) · ลากขอบเพื่อปรับเวลา · Ctrl+ล้อเมาส์ หรือ +/− ซูม · ลากแถบเวลาด้านบนหรือแถวว่างเพื่อเลื่อน (ปัดแล้วไหลต่อได้) · ปุ่มกลางเมาส์ลากได้ทุกที่ · แถบเลื่อนด้านล่าง"><span class="ms">help</span></div>
     </footer>
 
     <dialog id="fontDlg" class="dlg">

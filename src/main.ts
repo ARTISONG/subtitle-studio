@@ -1027,6 +1027,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     const step = e.shiftKey ? 1 : 1 / store.project.fps;
     seek(now() + (e.key === 'ArrowLeft' ? -step : step));
+  } else if (e.key === '=' || e.key === '+') {
+    timeline.zoom(1.6);
+  } else if (e.key === '-') {
+    timeline.zoom(1 / 1.6);
   } else if (e.key === 'Delete' || e.key === 'Backspace') {
     deleteSelected();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
@@ -1114,6 +1118,8 @@ $('btnPlay').onclick = togglePlay;
 $('btnBack').onclick = () => seek(now() - 1 / store.project.fps);
 $('btnFwd').onclick = () => seek(now() + 1 / store.project.fps);
 $('btnFit').onclick = () => timeline.fitAll();
+$('btnZoomIn').onclick = () => timeline.zoom(1.6);
+$('btnZoomOut').onclick = () => timeline.zoom(1 / 1.6);
 $<HTMLInputElement>('showVideo').onchange = (e) => {
   const on = (e.target as HTMLInputElement).checked;
   video.classList.toggle('hidden-video', !on);
