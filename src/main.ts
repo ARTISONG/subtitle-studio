@@ -309,6 +309,56 @@ const PRESETS: { name: string; style: Partial<Style>; fxIn: string; fxOut: strin
   { name: 'ขอบคม คาราโอเกะ', style: { font: 'Mitr', weight: 500, fillType: 'solid', color: '#ffffff', strokeWidth: 8, strokeColor: '#101010', shadowOpacity: 0.5, shadowBlur: 14, shadowY: 6, glow: 0, letterSpacing: 2 }, fxIn: 'floatLetters', fxOut: 'fade' },
 ];
 
+interface Palette {
+  name: string;
+  tone: 'light' | 'dark';
+  color: string;
+  color2: string;
+  fill: 'solid' | 'gradient';
+  stroke: string;
+  shadow: string;
+  shadowOpacity: number;
+  glow: string;
+  dust: string;
+}
+// light = bright text for dark footage, dark = deep-coloured text for bright footage
+const PALETTES: Palette[] = [
+  { name: 'ขาวงาช้าง', tone: 'light', color: '#fffaf0', color2: '#efe4cf', fill: 'solid', stroke: '#1a1712', shadow: '#000000', shadowOpacity: 0.55, glow: '#fff3d6', dust: '#fff6e2' },
+  { name: 'ทองแชมเปญ', tone: 'light', color: '#fff3d1', color2: '#c9a14f', fill: 'gradient', stroke: '#2b2010', shadow: '#000000', shadowOpacity: 0.6, glow: '#ffd98a', dust: '#ffe6a8' },
+  { name: 'โรสโกลด์', tone: 'light', color: '#fde7df', color2: '#c98a78', fill: 'gradient', stroke: '#2e1a16', shadow: '#1a0d0a', shadowOpacity: 0.55, glow: '#ffc9b8', dust: '#ffd9cc' },
+  { name: 'เงินมุก', tone: 'light', color: '#ffffff', color2: '#aab3bf', fill: 'gradient', stroke: '#14171c', shadow: '#05070a', shadowOpacity: 0.6, glow: '#dfe9ff', dust: '#eef3ff' },
+  { name: 'ฟ้าน้ำแข็ง', tone: 'light', color: '#f2fbff', color2: '#8ccbe8', fill: 'gradient', stroke: '#0c1c26', shadow: '#03121b', shadowOpacity: 0.55, glow: '#9fe0ff', dust: '#d4f3ff' },
+  { name: 'ลาเวนเดอร์', tone: 'light', color: '#f8f1ff', color2: '#b59ad8', fill: 'gradient', stroke: '#1d1428', shadow: '#0e0816', shadowOpacity: 0.55, glow: '#d9c2ff', dust: '#eadcff' },
+  { name: 'มรกตอ่อน', tone: 'light', color: '#effff6', color2: '#7fc8a2', fill: 'gradient', stroke: '#0d2117', shadow: '#03140b', shadowOpacity: 0.55, glow: '#a8f0cb', dust: '#d6fbe7' },
+  { name: 'ชมพูซากุระ', tone: 'light', color: '#fff2f6', color2: '#f0a3bd', fill: 'gradient', stroke: '#2a1219', shadow: '#16070c', shadowOpacity: 0.5, glow: '#ffc4d6', dust: '#ffd6e2' },
+  { name: 'ดำถ่าน', tone: 'dark', color: '#16161a', color2: '#3a3a42', fill: 'solid', stroke: '#ffffff', shadow: '#ffffff', shadowOpacity: 0.55, glow: '#ffffff', dust: '#6b6b75' },
+  { name: 'น้ำตาลกาแฟ', tone: 'dark', color: '#3b2a1e', color2: '#7a5a3c', fill: 'gradient', stroke: '#fff6ea', shadow: '#fff8ef', shadowOpacity: 0.5, glow: '#fff1dc', dust: '#a07a55' },
+  { name: 'กรมท่า', tone: 'dark', color: '#14223d', color2: '#2f4a78', fill: 'gradient', stroke: '#f2f6ff', shadow: '#ffffff', shadowOpacity: 0.5, glow: '#e8f0ff', dust: '#5f7bb0' },
+  { name: 'ไวน์แดง', tone: 'dark', color: '#4a0f1e', color2: '#8c2a3e', fill: 'gradient', stroke: '#fff0f3', shadow: '#fff5f7', shadowOpacity: 0.5, glow: '#ffe3ea', dust: '#b45a6c' },
+  { name: 'เขียวป่า', tone: 'dark', color: '#123024', color2: '#2f6149', fill: 'gradient', stroke: '#f1fff7', shadow: '#ffffff', shadowOpacity: 0.5, glow: '#e6fff1', dust: '#5c9a7c' },
+  { name: 'ม่วงพลัม', tone: 'dark', color: '#2c1338', color2: '#5e3474', fill: 'gradient', stroke: '#fbf2ff', shadow: '#ffffff', shadowOpacity: 0.5, glow: '#f3e6ff', dust: '#8d64a6' },
+  { name: 'ทองแดงเข้ม', tone: 'dark', color: '#4b2410', color2: '#9a5a2c', fill: 'gradient', stroke: '#fff4ea', shadow: '#fff7ef', shadowOpacity: 0.5, glow: '#ffe8d2', dust: '#c0844f' },
+  { name: 'เทาสเลต', tone: 'dark', color: '#2a3038', color2: '#56606d', fill: 'gradient', stroke: '#f5f7fa', shadow: '#ffffff', shadowOpacity: 0.5, glow: '#f0f4f8', dust: '#7d8896' },
+];
+
+function applyPalette(pl: Palette, all: boolean) {
+  const targets: any[] = all ? [...store.project.cues, store.project.defaults] : [target()];
+  if (store.selected && !all) targets.push(store.project.defaults);
+  for (const tg of targets) {
+    const st = tg.style as Style;
+    st.color = pl.color;
+    st.color2 = pl.color2;
+    st.fillType = pl.fill;
+    st.strokeColor = pl.stroke;
+    st.shadowColor = pl.shadow;
+    st.shadowOpacity = pl.shadowOpacity;
+    st.glowColor = pl.glow;
+    tg.dustColor = pl.dust;
+  }
+  store.commit('preset', true);
+  buildProps();
+}
+
 const effectOpts: [string, string][] = EFFECTS.map((e) => [e.id, e.name]);
 
 const SECTIONS: { title: string; apply?: 'style' | 'tf' | 'fx'; fields: FieldDef[] }[] = [
@@ -433,7 +483,20 @@ function buildProps() {
   // presets
   const pre = document.createElement('div');
   pre.className = 'sec';
-  pre.innerHTML = `<h4>สไตล์สำเร็จรูป</h4><div class="presets"></div><label class="check small-text" style="margin-top:6px"><input type="checkbox" id="presetAll"> ใช้กับทุกบรรทัด</label>`;
+  pre.innerHTML = `<h4>สไตล์สำเร็จรูป</h4><div class="presets"></div>
+    <h4 style="margin-top:12px">ชุดสี</h4>
+    <div class="pal-label">โทนสว่าง <span class="muted">สำหรับวิดีโอโทนมืด</span></div><div class="palettes" data-tone="light"></div>
+    <div class="pal-label">โทนมืด <span class="muted">สำหรับวิดีโอโทนสว่าง</span></div><div class="palettes" data-tone="dark"></div>
+    <label class="check small-text" style="margin-top:8px"><input type="checkbox" id="presetAll"> ใช้สไตล์และชุดสีกับทุกบรรทัด</label>`;
+  for (const pl of PALETTES) {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.dataset.tip = pl.name;
+    b.style.background = pl.fill === 'gradient' ? `linear-gradient(180deg, ${pl.color}, ${pl.color2})` : pl.color;
+    b.style.boxShadow = `0 0 0 2px ${pl.stroke}33, 0 3px 10px ${pl.shadow}55`;
+    b.onclick = () => applyPalette(pl, (pre.querySelector('#presetAll') as HTMLInputElement).checked);
+    pre.querySelector(`.palettes[data-tone="${pl.tone}"]`)!.appendChild(b);
+  }
   const pg = pre.querySelector('.presets')!;
   PRESETS.forEach((p) => {
     const b = document.createElement('button');
@@ -478,6 +541,10 @@ function buildProps() {
     }
     if (sec.title.startsWith('ตำแหน่ง')) {
       html += `<div class="row gap wrap"><button class="btn icon ghost" data-pos="top" data-tip="วางด้านบน"><span class="ms">vertical_align_top</span></button><button class="btn icon ghost" data-pos="center" data-tip="วางกึ่งกลาง"><span class="ms">vertical_align_center</span></button><button class="btn icon ghost" data-pos="bottom" data-tip="วางด้านล่าง"><span class="ms">vertical_align_bottom</span></button><button class="btn icon ghost" data-pos="reset" data-tip="รีเซ็ตการหมุนและขนาด"><span class="ms">restart_alt</span></button></div>`;
+    }
+    if (sec.apply === 'style' && sel) {
+      const keys = sec.fields.map((f) => f.k).join(',');
+      html += `<div class="row gap" style="margin-top:6px"><button class="btn icon ghost" data-apply="fields" data-keys="${keys}" data-tip="ใช้ค่า${sec.title}นี้กับทุกบรรทัด"><span class="ms">done_all</span></button></div>`;
     }
     if (sec.apply && sel && sec.apply !== 'style') {
       html += `<div class="row gap" style="margin-top:6px"><button class="btn icon ghost" data-apply="${sec.apply}" data-tip="${sec.apply === 'tf' ? 'ใช้ตำแหน่งนี้กับทุกบรรทัด' : 'ใช้เอฟเฟกต์นี้กับทุกบรรทัด'}"><span class="ms">done_all</span></button></div>`;
@@ -599,8 +666,10 @@ function bindProps() {
       const c = store.selected;
       if (!c) return;
       const what = b.dataset.apply;
+      const keys = (b.dataset.keys ?? '').split(',').filter(Boolean);
       for (const o of store.project.cues) {
         if (o === c) continue;
+        if (what === 'fields') for (const k of keys) setPath(o, k, structuredClone(getPath(c, k)));
         if (what === 'style') o.style = structuredClone(c.style);
         if (what === 'tf') o.tf = structuredClone(c.tf);
         if (what === 'fx') {
