@@ -1,4 +1,5 @@
 import './style.css';
+import { initTooltips } from './tooltip';
 import { store, W, H, Cue, makeCue, newId, CUE_GAP, getPath, setPath, fmtTime, parseTime, clamp, Style, normalizeProject } from './state';
 import { renderFrame, bumpFontEpoch, cueBox, cueFx } from './render';
 import { EFFECTS } from './effects';
@@ -46,7 +47,7 @@ function togglePlay() {
   updatePlayBtn();
 }
 function updatePlayBtn() {
-  $('btnPlay').textContent = playing() ? '❚❚' : '▶';
+  $('btnPlay').innerHTML = `<span class="ms">${playing() ? 'pause' : 'play_arrow'}</span>`;
 }
 video.addEventListener('play', updatePlayBtn);
 video.addEventListener('pause', updatePlayBtn);
@@ -175,15 +176,15 @@ function renderCueList() {
     const ins = document.createElement('div');
     ins.className = 'ins';
     const bB = document.createElement('button');
-    bB.textContent = '+ ก่อน';
-    bB.title = `แทรกบรรทัดใหม่ก่อนบรรทัดที่ ${i + 1}`;
+    bB.innerHTML = '<span class="ms">add_row_above</span>';
+    bB.dataset.tip = `แทรกก่อนบรรทัดที่ ${i + 1}`;
     bB.onclick = (ev) => {
       ev.stopPropagation();
       addCue(c.start, 'before', undefined, undefined, c);
     };
     const bA = document.createElement('button');
-    bA.textContent = '+ หลัง';
-    bA.title = `แทรกบรรทัดใหม่หลังบรรทัดที่ ${i + 1}`;
+    bA.innerHTML = '<span class="ms">add_row_below</span>';
+    bA.dataset.tip = `แทรกหลังบรรทัดที่ ${i + 1}`;
     bA.onclick = (ev) => {
       ev.stopPropagation();
       addCue(c.start, 'after', undefined, undefined, c);
@@ -310,7 +311,7 @@ function buildProps() {
         <div class="field"><label>เริ่ม</label><input class="time" data-time="start" /></div>
         <div class="field"><label>จบ</label><input class="time" data-time="end" /></div>
       </div>
-      <div class="row gap"><button class="btn small ghost" data-act="startHere">เริ่ม = จุดเล่น</button><button class="btn small ghost" data-act="endHere">จบ = จุดเล่น</button></div>`;
+      <div class="row gap"><button class="btn icon ghost" data-act="startHere" data-tip="ตั้งเวลาเริ่ม = จุดเล่น"><span class="ms">keyboard_tab_rtl</span></button><button class="btn icon ghost" data-act="endHere" data-tip="ตั้งเวลาจบ = จุดเล่น"><span class="ms">keyboard_tab</span></button></div>`;
   } else {
     head.innerHTML = `<p class="panel-title">ยังไม่ได้เลือกบรรทัด ค่าที่ปรับตอนนี้จะใช้กับ <b>บรรทัดใหม่</b></p>`;
   }
@@ -339,13 +340,13 @@ function buildProps() {
   const info = getFontInfo(st.font);
   const weights = info?.w ?? [100, 200, 300, 400, 500, 600, 700, 800, 900];
   fs.innerHTML = `<h4>ฟอนต์</h4>
-    <button class="btn font-btn" data-act="font"><span class="fname"></span><span class="muted">เปลี่ยน ▾</span></button>
+    <button class="btn font-btn" data-act="font" data-tip="เลือกฟอนต์ Google Fonts"><span class="fname"></span><span class="ms">text_fields</span></button>
     <div class="grid2" style="margin-top:8px">
       <div class="field"><label>น้ำหนัก</label><select data-k="style.weight">${weights.map((w) => `<option value="${w}">${w}</option>`).join('')}</select></div>
       <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" data-k="style.italic" ${info && !info.i ? 'disabled' : ''}> ตัวเอียง</label></div>
     </div>
     <div class="field"><label>ขนาด <input class="val" data-num="style.size"></label><input type="range" data-k="style.size" min="20" max="600" step="1"></div>
-    <div class="row gap"><button class="btn small ghost" data-apply="style">ใช้ฟอนต์และสไตล์นี้กับทุกบรรทัด</button></div>`;
+    <div class="row gap"><button class="btn icon ghost" data-apply="style" data-tip="ใช้ฟอนต์และสไตล์นี้กับทุกบรรทัด"><span class="ms">done_all</span></button></div>`;
   const fname = fs.querySelector('.fname') as HTMLElement;
   fname.textContent = st.font;
   fname.style.fontFamily = `"${st.font}"`;
@@ -363,10 +364,10 @@ function buildProps() {
       else html += `<div class="field"><label class="check"><input type="checkbox" data-k="${f.k}"> ${f.label}</label></div>`;
     }
     if (sec.title.startsWith('ตำแหน่ง')) {
-      html += `<div class="row gap wrap"><button class="btn small ghost" data-pos="top">บน</button><button class="btn small ghost" data-pos="center">กลาง</button><button class="btn small ghost" data-pos="bottom">ล่าง</button><button class="btn small ghost" data-pos="reset">รีเซ็ตหมุน/ขนาด</button></div>`;
+      html += `<div class="row gap wrap"><button class="btn icon ghost" data-pos="top" data-tip="วางด้านบน"><span class="ms">vertical_align_top</span></button><button class="btn icon ghost" data-pos="center" data-tip="วางกึ่งกลาง"><span class="ms">vertical_align_center</span></button><button class="btn icon ghost" data-pos="bottom" data-tip="วางด้านล่าง"><span class="ms">vertical_align_bottom</span></button><button class="btn icon ghost" data-pos="reset" data-tip="รีเซ็ตการหมุนและขนาด"><span class="ms">restart_alt</span></button></div>`;
     }
     if (sec.apply && sel && sec.apply !== 'style') {
-      html += `<div class="row gap" style="margin-top:6px"><button class="btn small ghost" data-apply="${sec.apply}">${sec.apply === 'tf' ? 'ใช้ตำแหน่งนี้กับทุกบรรทัด' : 'ใช้เอฟเฟกต์นี้กับทุกบรรทัด'}</button></div>`;
+      html += `<div class="row gap" style="margin-top:6px"><button class="btn icon ghost" data-apply="${sec.apply}" data-tip="${sec.apply === 'tf' ? 'ใช้ตำแหน่งนี้กับทุกบรรทัด' : 'ใช้เอฟเฟกต์นี้กับทุกบรรทัด'}"><span class="ms">done_all</span></button></div>`;
     }
     el.innerHTML = html;
     props.appendChild(el);
@@ -986,7 +987,11 @@ $('btnPlay').onclick = togglePlay;
 $('btnBack').onclick = () => seek(now() - 1 / store.project.fps);
 $('btnFwd').onclick = () => seek(now() + 1 / store.project.fps);
 $('btnFit').onclick = () => timeline.fitAll();
-$<HTMLInputElement>('showVideo').onchange = (e) => video.classList.toggle('hidden-video', !(e.target as HTMLInputElement).checked);
+$<HTMLInputElement>('showVideo').onchange = (e) => {
+  const on = (e.target as HTMLInputElement).checked;
+  video.classList.toggle('hidden-video', !on);
+  (e.target as HTMLElement).parentElement!.querySelector('.ms')!.textContent = on ? 'visibility' : 'visibility_off';
+};
 $<HTMLInputElement>('showGuides').onchange = (e) => $('guides').classList.toggle('hidden', !(e.target as HTMLInputElement).checked);
 $<HTMLInputElement>('volume').oninput = (e) => (video.volume = parseFloat((e.target as HTMLInputElement).value));
 $<HTMLInputElement>('manualDur').value = String(store.project.manualDuration);
@@ -1147,5 +1152,6 @@ $('manualDurWrap').classList.toggle('hidden', hasMedia);
 renderCueList();
 buildProps();
 timeline.fitAll();
+initTooltips();
 requestAnimationFrame(frame);
 (window as any).__studio = { store, seek, now, renderFrame };

@@ -161,3 +161,19 @@ input[type=color] { width: 34px; height: 26px; border: 1px solid var(--line); bo
 .cue-item:hover .ins, .cue-item.sel .ins { display: flex; }
 .cue-item .ins button { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid #4a4538; background: #16151a; color: var(--gold2); cursor: pointer; }
 .cue-item .ins button:hover { border-color: var(--gold); }
+/* icons (Material Symbols) + tooltips */
+.ms { font-family: 'Material Symbols Rounded'; font-weight: 400; font-style: normal; font-size: 20px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; user-select: none; display: inline-block; vertical-align: middle; }
+.ms.inline { font-size: 18px; color: var(--gold); }
+.btn.icon { width: 34px; height: 32px; padding: 0; }
+.btn.icon.primary .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+.btn.toggle:has(input:checked) { color: var(--gold2); background: #231f16; border-color: #6a5c3b; }
+.btn.toggle:not(:has(input:checked)) { color: var(--muted); }
+.tab .ms { font-size: 22px; }
+.tab.active .ms { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.cue-item .ins button { padding: 1px 3px; }
+.cue-item .ins .ms { font-size: 17px; }
+.font-btn .ms { color: var(--muted); }
+.timeline-hint { pointer-events: auto; cursor: help; color: var(--muted); }
+#manualDurWrap .ms { color: var(--muted); }
+.check .ms { color: var(--muted); }
+.tip { position: fixed; z-index: 100; pointer-events: none; background: #f3e7c9; color: #1a1307; font-size: 12px; font-weight: 400; padding: 5px 9px; border-radius: 7px; box-shadow: 0 6px 20px rgba(0,0,0,.45); max-width: 320px; line-height: 1.45; }
