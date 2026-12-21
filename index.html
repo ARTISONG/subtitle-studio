@@ -22,7 +22,7 @@
       <button class="btn ghost" id="btnRedo" title="ทำซ้ำ (Ctrl+Shift+Z)">↷</button>
       <span class="spacer"></span>
       <span id="mediaName" class="muted"></span>
-      <button class="btn primary" id="btnExport">ส่งออก WebM โปร่งใส 4K</button>
+      <button class="btn primary" id="btnExport">ส่งออกวิดีโอ 4K</button>
     </header>
 
     <main class="layout">
@@ -129,8 +129,15 @@
 
     <dialog id="exportDlg" class="dlg narrow">
       <div class="dlg-head">
-        <h3>ส่งออก WebM พื้นโปร่งใส</h3>
+        <h3>ส่งออกวิดีโอ</h3>
         <button class="btn ghost icon" data-close>✕</button>
+      </div>
+      <div class="field">
+        <label>รูปแบบ</label>
+        <select id="exMode">
+          <option value="burn">ทับซับลงวิดีโอต้นฉบับ (MP4 พร้อมเสียง)</option>
+          <option value="overlay">เฉพาะซับ พื้นโปร่งใส (WebM) ไว้ซ้อนในโปรแกรมตัดต่อ</option>
+        </select>
       </div>
       <div class="field">
         <label>ความละเอียด</label>
@@ -140,13 +147,13 @@
           <option value="1920">1920 × 1080 (Full HD) ทดสอบเร็ว</option>
         </select>
       </div>
-      <div class="field">
+      <div class="field overlay-only">
         <label>เฟรมเรต (ควรตรงกับวิดีโอต้นฉบับ)</label>
         <select id="exFps">
           <option>23.976</option><option>24</option><option>25</option><option>29.97</option><option selected>30</option><option>50</option><option>59.94</option><option>60</option>
         </select>
       </div>
-      <div class="field">
+      <div class="field overlay-only">
         <label>ช่วงเวลา</label>
         <select id="exRange">
           <option value="full">ทั้งคลิป (ตั้งแต่ 0 ถึงจบ) แนะนำ วางตรงกับวิดีโอได้ทันที</option>

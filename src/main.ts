@@ -6,7 +6,7 @@ import { loadCatalogue, ensureFont, getFontInfo, nearestWeight, FEATURED, SUBSET
 import { parseSubtitles, toSrt } from './srt';
 import { decodeAudio, computePeaks, vocalEnvelope, detectSegments, alignLines } from './audio';
 import { Timeline } from './timeline';
-import { exportWebM, checkSupport } from './export';
+import { exportWebM, checkSupport, burnIn } from './export';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const video = $<HTMLVideoElement>('video');
@@ -988,13 +988,16 @@ wrap.addEventListener('drop', async (e) => {
 
 // ---------------- export ----------------
 const exDlg = $<HTMLDialogElement>('exportDlg');
-let exportJob: { cancelled: boolean } | null = null;
+let exportJob: { cancelled: boolean; cancel?: () => void } | null = null;
 $('btnExport').onclick = async () => {
   if (!store.project.cues.length) return toast('ยังไม่มีซับให้ส่งออก');
   ($('exFps') as HTMLSelectElement).value = String(store.project.fps);
   $('exProg').classList.add('hidden');
   $('exStatus').textContent = '';
   ($('exStart') as HTMLButtonElement).disabled = false;
+  const modeSel = $<HTMLSelectElement>('exMode');
+  (modeSel.options[0] as HTMLOptionElement).disabled = !mediaFile || !hasMedia;
+  modeSel.value = mediaFile && hasMedia ? 'burn' : 'overlay';
   updateExInfo();
   exDlg.showModal();
   const sup = await checkSupport(parseInt(($('exRes') as HTMLSelectElement).value));
@@ -1006,14 +1009,23 @@ function exRange() {
   return { start: 0, end: Math.max(duration(), ...cues.map((c) => c.end)) };
 }
 function updateExInfo() {
+  const burn = ($('exMode') as HTMLSelectElement).value === 'burn';
+  document.querySelectorAll<HTMLElement>('#exportDlg .overlay-only').forEach((el) => (el.style.display = burn ? 'none' : ''));
+  if (burn) {
+    $('exInfo').textContent = `วิดีโอ ${fmtTime(duration())} · ใช้เฟรมเรตเดิมของวิดีโอ · ได้ไฟล์ MP4 (H.264) พร้อมเสียงต้นฉบับ วิดีโอที่ไม่ใช่ 16:9 จะมีขอบดำเหมือนในพรีวิว`;
+    return;
+  }
   const fps = parseFloat(($('exFps') as HTMLSelectElement).value);
   const { start, end } = exRange();
   const frames = Math.round((end - start) * fps);
   $('exInfo').textContent = `ความยาว ${fmtTime(end - start)} · ${frames.toLocaleString()} เฟรม · ไฟล์ VP9 พร้อมช่องโปร่งใส (alpha) ใช้ซ้อนบนวิดีโอในโปรแกรมตัดต่อ`;
 }
-['exFps', 'exRange', 'exRes'].forEach((id) => $(id).addEventListener('change', updateExInfo));
+['exFps', 'exRange', 'exRes', 'exMode'].forEach((id) => $(id).addEventListener('change', updateExInfo));
 $('exCancel').onclick = () => {
-  if (exportJob) exportJob.cancelled = true;
+  if (exportJob) {
+    exportJob.cancelled = true;
+    exportJob.cancel?.();
+  }
   else exDlg.close();
 };
 $('exStart').onclick = async () => {
@@ -1030,6 +1042,29 @@ $('exStart').onclick = async () => {
   bumpFontEpoch();
   exportJob = { cancelled: false };
   const t0 = performance.now();
+  if (($('exMode') as HTMLSelectElement).value === 'burn' && mediaFile) {
+    try {
+      const res = await burnIn(mediaFile, store.project.cues, {
+        width,
+        bitrate: Math.max(8e6, bitrate * 2.5),
+        signal: exportJob,
+        onProgress: (prog, time, speed) => {
+          ($('exBar') as HTMLElement).style.width = `${prog * 100}%`;
+          const eta = prog > 0.001 ? ((performance.now() - t0) / 1000) * (1 / prog - 1) : 0;
+          $('exStatus').textContent = `${(prog * 100).toFixed(1)}% · ถึงวินาทีที่ ${fmtTime(time, false)} · ${speed.toFixed(1)} เฟรม/วินาที · เหลือประมาณ ${fmtTime(eta, false)}`;
+        },
+      });
+      const sec = ((performance.now() - t0) / 1000).toFixed(0);
+      $('exStatus').textContent = `เสร็จแล้วใน ${sec} วินาที · ขนาด ${(res.blob.size / 1e6).toFixed(1)} MB ${res.note} กำลังดาวน์โหลด…`;
+      download(res.blob, `${baseName()}-subtitled-${width === 3840 ? '4k' : width + 'w'}.${res.ext}`);
+    } catch (e: any) {
+      $('exStatus').textContent = e?.message === 'cancelled' || exportJob?.cancelled ? 'ยกเลิกแล้ว' : 'ส่งออกไม่สำเร็จ: ' + (e?.message ?? e);
+    } finally {
+      exportJob = null;
+      ($('exStart') as HTMLButtonElement).disabled = false;
+    }
+    return;
+  }
   try {
     const blob = await exportWebM(store.project.cues, {
       width,
